@@ -16,7 +16,7 @@ A job application tracker built to show a full test pyramid: unit tests, API tes
 | Layer | Tools |
 | --- | --- |
 | API | Node 22, TypeScript, Express, PostgreSQL |
-| Web | React, Vite |
+| Web | Next.js (App Router), React |
 | Tests | Vitest, Supertest, coverage with v8 |
 | CI | GitHub Actions with a Postgres service container |
 
@@ -46,7 +46,7 @@ npm test                                                                        
 # Web (second terminal)
 cd web
 npm install
-npm run dev                                                                      # http://localhost:5173
+npm run dev                                                                      # http://localhost:3001 (set API_URL if the API is not on :3000)
 ```
 
 ## Roadmap

@@ -1,8 +1,17 @@
+'use client';
+
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, STATUSES, type Application } from './api';
 
-export function App() {
-  const [token, setToken] = useState<string | null>(() => localStorage.getItem('token'));
+export function JobTracker() {
+  const [token, setToken] = useState<string | null>(null);
+  const [ready, setReady] = useState(false);
+
+  // localStorage only exists in the browser, so read it after the first render.
+  useEffect(() => {
+    setToken(localStorage.getItem('token'));
+    setReady(true);
+  }, []);
 
   function saveToken(t: string | null) {
     if (t) localStorage.setItem('token', t);
@@ -16,7 +25,7 @@ export function App() {
         <h1>Job Tracker</h1>
         {token && <button onClick={() => saveToken(null)}>Log out</button>}
       </header>
-      {token ? <Applications token={token} onAuthError={() => saveToken(null)} /> : <AuthForm onToken={saveToken} />}
+      {!ready ? null : token ? <Applications token={token} onAuthError={() => saveToken(null)} /> : <AuthForm onToken={saveToken} />}
     </main>
   );
 }
