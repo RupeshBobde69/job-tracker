@@ -10,3 +10,7 @@ button.link { background: none; color: #2457d6; border: none; text-align: left; 
 table { width: 100%; border-collapse: collapse; background: #fff; }
 th, td { text-align: left; padding: 10px; border-bottom: 1px solid #e3e6eb; }
 [role='alert'] { color: #b42318; }
+textarea { font: inherit; padding: 8px 10px; border: 1px solid #c8cdd6; border-radius: 6px; }
+.skill-gap { margin-top: 32px; }
+.skill-gap form { max-width: none; }
+button:disabled { opacity: 0.6; cursor: wait; }

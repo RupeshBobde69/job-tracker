@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
-import { api, STATUSES, type Application } from './api';
+import { api, STATUSES, type Application, type SkillGap } from './api';
 
 export function JobTracker() {
   const [token, setToken] = useState<string | null>(null);
@@ -25,7 +25,14 @@ export function JobTracker() {
         <h1>Job Tracker</h1>
         {token && <button onClick={() => saveToken(null)}>Log out</button>}
       </header>
-      {!ready ? null : token ? <Applications token={token} onAuthError={() => saveToken(null)} /> : <AuthForm onToken={saveToken} />}
+      {!ready ? null : token ? (
+        <>
+          <Applications token={token} onAuthError={() => saveToken(null)} />
+          <SkillGapChecker token={token} />
+        </>
+      ) : (
+        <AuthForm onToken={saveToken} />
+      )}
     </main>
   );
 }
@@ -163,6 +170,66 @@ function Applications({ token, onAuthError }: { token: string; onAuthError: () =
             ))}
           </tbody>
         </table>
+      )}
+    </section>
+  );
+}
+
+function SkillGapChecker({ token }: { token: string }) {
+  const [result, setResult] = useState<SkillGap | null>(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  async function check(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = Object.fromEntries(new FormData(e.currentTarget));
+    setError('');
+    setResult(null);
+    setLoading(true);
+    try {
+      setResult(await api<SkillGap>('/skill-gap', token, { method: 'POST', body: JSON.stringify(form) }));
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <section className="skill-gap">
+      <h2>Skill gap check</h2>
+      <form onSubmit={check} aria-label="Skill gap check">
+        <label>
+          Job description
+          <textarea name="job_description" rows={6} required minLength={50} />
+        </label>
+        <label>
+          Your skills
+          <textarea name="skills" rows={3} required placeholder="Java, Selenium, SQL, Postman..." />
+        </label>
+        {error && <p role="alert">{error}</p>}
+        <button type="submit" disabled={loading}>
+          {loading ? 'Checking...' : 'Check my fit'}
+        </button>
+      </form>
+      {result && (
+        <div aria-label="Skill gap result">
+          <p>{result.summary}</p>
+          <h3>You already have</h3>
+          <ul>
+            {result.matched.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ul>
+          <h3>To learn</h3>
+          <ul>
+            {result.missing.map((m) => (
+              <li key={m.skill}>
+                <strong>{m.skill}</strong> ({m.importance}): {m.how_to_learn}
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </section>
   );

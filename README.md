@@ -2,7 +2,7 @@
 
 A job application tracker built to show a full test pyramid: unit tests, API tests, end-to-end tests and CI that blocks broken changes.
 
-**Status:** week 2 of 3. API, login, web UI, unit, API and end-to-end tests, and CI are done.
+**Status:** week 2 of 3 done. API, login, web UI, AI skill gap check, unit, API and end-to-end tests, and CI.
 
 ## What it does
 
@@ -10,6 +10,7 @@ A job application tracker built to show a full test pyramid: unit tests, API tes
 - Add job applications with company, role, date applied and notes
 - Move each one through `wishlist → applied → interview → offer / rejected`
 - Each user only ever sees their own applications
+- **Skill gap check (AI):** paste a job description and your skills; OpenAI returns the skills you already have, the ones you're missing (must-have or nice-to-have), and a free way to learn each
 
 ## Tech
 
@@ -17,6 +18,7 @@ A job application tracker built to show a full test pyramid: unit tests, API tes
 | --- | --- |
 | API | Node 22, TypeScript, Express, PostgreSQL |
 | Web | Next.js (App Router), React |
+| AI | OpenAI Responses API with Structured Outputs (JSON schema), model `gpt-6-luna` by default |
 | Tests | Vitest, Supertest, coverage with v8 |
 | CI | GitHub Actions with a Postgres service container |
 
@@ -40,7 +42,7 @@ Needs Node 22 and PostgreSQL.
 cd server
 npm install
 createdb jobtracker && createdb jobtracker_test
-DATABASE_URL=postgres://postgres:postgres@localhost:5432/jobtracker npm run dev   # http://localhost:3000
+DATABASE_URL=postgres://postgres:postgres@localhost:5432/jobtracker OPENAI_API_KEY=sk-... npm run dev   # http://localhost:3000 (the AI check returns 503 without a key)
 npm test                                                                         # uses jobtracker_test
 
 # End-to-end tests (starts the API and web app itself; needs a jobtracker_e2e database)
@@ -58,12 +60,14 @@ npm run dev                                                                     
 
 - [x] Week 1: API, auth, web UI, unit + API tests, CI
 - [x] Week 2a: Playwright end-to-end tests
-- [ ] Week 2b: AI feature (paste a job description, see your skill gaps)
+- [x] Week 2b: AI feature (paste a job description, see your skill gaps)
 - [ ] Week 3: contract tests (Pact), load test (k6), Docker, deploy to a live URL
 
 ## Design decisions
 
 - **Real Postgres in API tests, not mocks.** The tests catch SQL and constraint bugs that mocks would hide.
 - **Validation in one plain module.** Easy to unit test without a server or database.
+- **No real AI calls in tests.** API tests replace the OpenAI SDK with a fake and cover good answers, broken JSON, missing key and network errors. E2E tests stub the browser's request. Tests stay free, fast and deterministic.
+- **Structured Outputs, not free text.** The model must answer in a fixed JSON schema, so the UI never has to parse prose.
 - **One fresh user per E2E test.** Tests run in parallel with no shared state or database resets, so they can't leak into each other.
 - **404, not 403, for other users' applications.** Doesn't reveal that the id exists.
