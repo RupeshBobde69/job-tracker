@@ -2,7 +2,7 @@
 
 A job application tracker built to show a full test pyramid: unit tests, API tests, end-to-end tests and CI that blocks broken changes.
 
-**Status:** week 1 of 3. API, login, a basic web UI, unit and API tests, and CI are done.
+**Status:** week 2 of 3. API, login, web UI, unit, API and end-to-end tests, and CI are done.
 
 ## What it does
 
@@ -26,10 +26,10 @@ A job application tracker built to show a full test pyramid: unit tests, API tes
 | --- | --- | --- |
 | Unit | `server/test/unit` | Input validation: required fields, dates (including leap days), status values, partial updates |
 | API | `server/test/api` | Every endpoint against a real Postgres: auth, CRUD, 400/401/404/409 errors, one user can't touch another's data |
-| End-to-end | coming in week 2 | Playwright tests through the browser |
+| End-to-end | `e2e/tests` | Playwright in a real browser against the real API and database: sign up, log in/out, sessions, add/update/delete, required fields, wrong password, duplicate email, data isolation between users, tampered tokens |
 | Load | coming in week 3 | k6 |
 
-CI runs type checks, all tests and a coverage gate (80% lines) on every push and pull request. A drop below the threshold fails the build.
+CI runs type checks, all tests and a coverage gate (80% lines) on every push and pull request. A drop below the threshold fails the build. The E2E job uploads the Playwright HTML report (with traces for failures) as a build artifact.
 
 ## Run it locally
 
@@ -43,6 +43,11 @@ createdb jobtracker && createdb jobtracker_test
 DATABASE_URL=postgres://postgres:postgres@localhost:5432/jobtracker npm run dev   # http://localhost:3000
 npm test                                                                         # uses jobtracker_test
 
+# End-to-end tests (starts the API and web app itself; needs a jobtracker_e2e database)
+cd e2e
+npm install && npx playwright install chromium
+npx playwright test
+
 # Web (second terminal)
 cd web
 npm install
@@ -52,11 +57,13 @@ npm run dev                                                                     
 ## Roadmap
 
 - [x] Week 1: API, auth, web UI, unit + API tests, CI
-- [ ] Week 2: Playwright end-to-end tests, AI feature (paste a job description, see your skill gaps)
+- [x] Week 2a: Playwright end-to-end tests
+- [ ] Week 2b: AI feature (paste a job description, see your skill gaps)
 - [ ] Week 3: contract tests (Pact), load test (k6), Docker, deploy to a live URL
 
 ## Design decisions
 
 - **Real Postgres in API tests, not mocks.** The tests catch SQL and constraint bugs that mocks would hide.
 - **Validation in one plain module.** Easy to unit test without a server or database.
+- **One fresh user per E2E test.** Tests run in parallel with no shared state or database resets, so they can't leak into each other.
 - **404, not 403, for other users' applications.** Doesn't reveal that the id exists.
