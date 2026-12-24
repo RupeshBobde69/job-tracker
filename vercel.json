@@ -8,19 +8,7 @@
     "api": {
       "root": "server",
       "framework": "express",
-      "entrypoint": "src/index.ts",
-      "routes": [
-        {
-          "src": "/api/(.*)",
-          "transforms": [
-            {
-              "type": "request.path",
-              "op": "set",
-              "args": "/$1"
-            }
-          ]
-        }
-      ]
+      "entrypoint": "src/index.ts"
     }
   },
   "rewrites": [

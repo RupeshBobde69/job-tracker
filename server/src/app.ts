@@ -135,3 +135,6 @@ app.use((err: unknown, _req: express.Request, res: express.Response, _next: expr
   console.error(err);
   res.status(500).json({ error: 'internal error' });
 });
+
+// Vercel keeps /api in the path. Everywhere else Next.js removes it before calling this API.
+export const vercelApp = express().use('/api', app);
