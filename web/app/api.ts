@@ -7,6 +7,12 @@ export interface Application {
   notes: string;
 }
 
+export interface SkillGap {
+  summary: string;
+  matched: string[];
+  missing: { skill: string; importance: string; how_to_learn: string }[];
+}
+
 export const STATUSES = ['wishlist', 'applied', 'interview', 'offer', 'rejected'];
 
 export async function api<T>(path: string, token: string | null, init: RequestInit = {}): Promise<T> {

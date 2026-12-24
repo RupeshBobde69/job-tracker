@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import { pool } from './db.js';
 import { signToken, requireAuth, type AuthedRequest } from './auth.js';
 import { validateCredentials, validateApplication } from './validate.js';
+import { validateSkillGap, analyzeSkillGap, AiNotConfiguredError, AiBadResponseError } from './skillGap.js';
 
 export const app = express();
 app.use(express.json());
@@ -98,6 +99,18 @@ app.delete('/applications/:id', requireAuth, async (req: AuthedRequest, res, nex
     if (!rowCount) return void res.status(404).json({ error: 'not found' });
     res.status(204).end();
   } catch (e) {
+    next(e);
+  }
+});
+
+app.post('/skill-gap', requireAuth, async (req, res, next) => {
+  try {
+    const v = validateSkillGap(req.body);
+    if (!v.ok) return void res.status(400).json({ errors: v.errors });
+    res.json(await analyzeSkillGap(v.value));
+  } catch (e) {
+    if (e instanceof AiNotConfiguredError) return void res.status(503).json({ error: 'AI feature is not configured' });
+    if (e instanceof AiBadResponseError) return void res.status(502).json({ error: 'AI returned an unusable answer, try again' });
     next(e);
   }
 });
