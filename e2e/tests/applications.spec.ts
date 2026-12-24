@@ -64,3 +64,21 @@ test('an expired or tampered session sends the user back to login', async ({ pag
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible();
 });
+
+test('a slow list shows a loading message, not "No applications yet"', async ({ page }) => {
+  await signUp(page);
+  await addApplication(page, 'Hooli', 'QA Intern');
+
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/api/applications', async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.reload();
+  await expect(page.getByText('Loading your applications…')).toBeVisible();
+  await expect(page.getByText('No applications yet')).toBeHidden();
+
+  release();
+  await expect(page.getByRole('row', { name: /Hooli/ })).toBeVisible();
+});
