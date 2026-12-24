@@ -3,9 +3,14 @@ import bcrypt from 'bcryptjs';
 import { pool } from './db.js';
 import { signToken, requireAuth, type AuthedRequest } from './auth.js';
 import { validateCredentials, validateApplication } from './validate.js';
+import { withinLimit, refund } from './rateLimit.js';
 import { validateSkillGap, analyzeSkillGap, AiNotConfiguredError, AiBadResponseError } from './skillGap.js';
 
+const DAY = 24 * 60 * 60;
+
 export const app = express();
+// Vercel puts the visitor's address in X-Forwarded-For. Trusting that one hop makes req.ip the visitor, not Vercel.
+app.set('trust proxy', 1);
 app.use(express.json());
 
 app.get('/health', (_req, res) => {
@@ -32,9 +37,15 @@ app.post('/auth/login', async (req, res, next) => {
   try {
     const v = validateCredentials(req.body);
     if (!v.ok) return void res.status(400).json({ errors: v.errors });
+    // Counted before the password check so a burst of parallel guesses is stopped too. A correct login is refunded.
+    const limitKey = `login:${req.ip}`;
+    if (!(await withinLimit(limitKey, 10, 15 * 60))) {
+      return void res.status(429).json({ error: 'too many wrong logins, try again in 15 minutes' });
+    }
     const { rows } = await pool.query('SELECT id, password_hash FROM users WHERE email = $1', [v.value.email]);
     const ok = rows[0] && (await bcrypt.compare(v.value.password, rows[0].password_hash));
     if (!ok) return void res.status(401).json({ error: 'wrong email or password' });
+    await refund(limitKey);
     res.json({ token: signToken(rows[0].id) });
   } catch (e) {
     next(e);
@@ -103,10 +114,14 @@ app.delete('/applications/:id', requireAuth, async (req: AuthedRequest, res, nex
   }
 });
 
-app.post('/skill-gap', requireAuth, async (req, res, next) => {
+app.post('/skill-gap', requireAuth, async (req: AuthedRequest, res, next) => {
   try {
     const v = validateSkillGap(req.body);
     if (!v.ok) return void res.status(400).json({ errors: v.errors });
+    // The total cap protects the OpenAI bill: without it, someone could keep making new accounts.
+    if (!(await withinLimit(`ai:${req.userId}`, 10, DAY)) || !(await withinLimit('ai:total', 50, DAY))) {
+      return void res.status(429).json({ error: 'daily limit for AI checks reached, try again tomorrow' });
+    }
     res.json(await analyzeSkillGap(v.value));
   } catch (e) {
     if (e instanceof AiNotConfiguredError) return void res.status(503).json({ error: 'AI feature is not configured' });
