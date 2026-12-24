@@ -5,6 +5,9 @@ on:
     branches: [main]
   pull_request:
 
+env:
+  PACT_DO_NOT_TRACK: 1
+
 jobs:
   server:
     runs-on: ubuntu-latest
@@ -48,6 +51,9 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
       - run: npm run build
+      # Rewrites pacts/ from what the web app really sends. The second step fails if the committed copy is out of date.
+      - run: npm run test:contract
+      - run: git diff --exit-code ../pacts
 
   e2e:
     runs-on: ubuntu-latest
@@ -81,3 +87,17 @@ jobs:
           name: playwright-report
           path: e2e/playwright-report
           retention-days: 14
+
+  docker:
+    runs-on: ubuntu-latest
+    env:
+      JWT_SECRET: only-used-in-ci
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up --build --wait
+      - name: Web app reaches the API
+        run: curl --fail --retry 10 --retry-connrefused --retry-delay 1 http://localhost:3001/api/health
+      # Fails if any threshold in load/applications.js is missed.
+      - run: docker compose run --rm k6
+      - run: docker compose logs
+        if: failure()
