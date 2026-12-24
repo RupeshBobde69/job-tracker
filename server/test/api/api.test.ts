@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest';
 import request from 'supertest';
-import { app } from '../../src/app.js';
+import { app, vercelApp } from '../../src/app.js';
 import { pool, initDb } from '../../src/db.js';
 
 beforeAll(initDb);
@@ -17,6 +17,11 @@ describe('health', () => {
   it('GET /health returns ok', async () => {
     const res = await request(app).get('/health');
     expect(res.status).toBe(200);
+    expect(res.body).toEqual({ ok: true });
+  });
+
+  it('answers under /api on Vercel', async () => {
+    const res = await request(vercelApp).get('/api/health');
     expect(res.body).toEqual({ ok: true });
   });
 });

@@ -2,7 +2,7 @@
 
 A job application tracker built to show a full test pyramid: unit, API, contract, end-to-end and load tests, and CI that blocks broken changes.
 
-**Status:** week 3 of 3 in progress. Everything runs in Docker with one command, and all five kinds of test run in CI. Next: a live URL.
+**Live:** https://job-tracker-pi-seven-14.vercel.app
 
 ## What it does
 
@@ -85,7 +85,7 @@ One Vercel project runs both parts. `vercel.json` sends `/api/*` to the Express 
 - [x] Week 2b: AI feature (paste a job description, see your skill gaps)
 - [x] Week 3a: Docker, load test (k6), contract tests (Pact)
 - [x] Week 3b: rate limits and Vercel setup
-- [ ] Live URL
+- [x] Live URL
 
 ## Design decisions
 
