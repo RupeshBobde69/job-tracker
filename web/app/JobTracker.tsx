@@ -75,7 +75,7 @@ function AuthForm({ onToken }: { onToken: (t: string) => void }) {
 }
 
 function Applications({ token, onAuthError }: { token: string; onAuthError: () => void }) {
-  const [apps, setApps] = useState<Application[]>([]);
+  const [apps, setApps] = useState<Application[] | null>(null); // null until the first load finishes
   const [error, setError] = useState('');
 
   async function run<T>(fn: () => Promise<T>): Promise<T | undefined> {
@@ -131,7 +131,9 @@ function Applications({ token, onAuthError }: { token: string; onAuthError: () =
         <button type="submit">Add</button>
       </form>
       {error && <p role="alert">{error}</p>}
-      {apps.length === 0 ? (
+      {apps === null ? (
+        !error && <p>Loading your applications…</p>
+      ) : apps.length === 0 ? (
         <p>No applications yet. Add your first one above.</p>
       ) : (
         <table>
