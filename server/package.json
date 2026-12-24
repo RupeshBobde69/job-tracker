@@ -11,16 +11,19 @@
     "test": "vitest run",
     "test:unit": "vitest run test/unit",
     "test:api": "vitest run test/api",
-    "coverage": "vitest run --coverage"
+    "coverage": "vitest run --coverage",
+    "test:contract": "vitest run test/contract"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
     "express": "^5.3.0",
     "jsonwebtoken": "^9.0.3",
     "openai": "^7.79.0",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "tsx": "^4.23.16"
   },
   "devDependencies": {
+    "@pact-foundation/pact": "^17.1.6",
     "@types/bcryptjs": "^2.4.6",
     "@types/express": "^5.0.6",
     "@types/jsonwebtoken": "^9.0.10",
@@ -29,7 +32,6 @@
     "@types/supertest": "^7.2.1",
     "@vitest/coverage-v8": "^5.1.2",
     "supertest": "^7.3.2",
-    "tsx": "^4.23.16",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   }
