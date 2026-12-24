@@ -73,10 +73,10 @@ npm run test:contract                                                           
 
 One Vercel project runs both parts. `vercel.json` sends `/api/*` to the Express API and everything else to the Next.js app. It uses Vercel Services, which is in beta.
 
-1. In Vercel, import this repository. Keep the root directory as the repository root.
-2. Add `JWT_SECRET` (a long random string) and, for the AI check, `OPENAI_API_KEY`.
-3. In the project's Storage tab, create a Neon Postgres database and connect it. That adds `DATABASE_URL`.
-4. Deploy. The API creates its tables when it starts.
+1. In Vercel, import this repository and keep the root directory as the repository root.
+2. Before the first deploy, add `JWT_SECRET` (a long random string) and, for the AI check, `OPENAI_API_KEY`.
+3. Install [Neon from the Vercel Marketplace](https://vercel.com/marketplace/neon) and connect it to the project. That adds `DATABASE_URL`.
+4. Redeploy, because new variables only reach new deployments. The API creates its tables when it starts.
 
 ## Roadmap
 
