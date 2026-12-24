@@ -4,7 +4,7 @@ import { app } from '../../src/app.js';
 import { pool, initDb } from '../../src/db.js';
 
 beforeAll(initDb);
-beforeEach(() => pool.query('TRUNCATE users, applications RESTART IDENTITY CASCADE'));
+beforeEach(() => pool.query('TRUNCATE users, applications, rate_limits RESTART IDENTITY CASCADE'));
 afterAll(() => pool.end());
 
 async function registerUser(email = 'asha@example.com'): Promise<string> {
@@ -40,6 +40,22 @@ describe('auth', () => {
     const res = await request(app).post('/auth/login').send({ email: 'asha@example.com', password: 'wrongpass1' });
     expect(res.status).toBe(401);
     expect(res.body.error).toBe('wrong email or password');
+  });
+
+  it('blocks an address after 10 wrong logins, even with the right password, until the window ends', async () => {
+    await registerUser();
+    const login = (password: string, ip = '203.0.113.7') =>
+      request(app).post('/auth/login').set('X-Forwarded-For', ip).send({ email: 'asha@example.com', password });
+
+    await login('password123'); // a correct login must not use up an attempt
+    const burst = await Promise.all(Array.from({ length: 12 }, () => login('wrongpass1')));
+    expect(burst.filter((r) => r.status === 401)).toHaveLength(10);
+    expect(burst.filter((r) => r.status === 429)).toHaveLength(2);
+    expect((await login('password123')).status).toBe(429);
+    expect((await login('password123', '203.0.113.8')).status).toBe(200);
+
+    await pool.query('UPDATE rate_limits SET resets_at = now()');
+    expect((await login('password123')).status).toBe(200);
   });
 
   it('returns 400 with errors for invalid input', async () => {

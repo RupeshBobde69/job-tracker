@@ -17,7 +17,8 @@ beforeAll(async () => {
   const res = await request(app).post('/auth/register').send({ email: 'gap@example.com', password: 'password123' });
   token = res.body.token;
 });
-beforeEach(() => {
+beforeEach(async () => {
+  await pool.query('TRUNCATE rate_limits');
   create.mockReset();
   process.env.OPENAI_API_KEY = 'test-key';
 });
@@ -41,6 +42,21 @@ describe('POST /skill-gap', () => {
     const sent = create.mock.calls[0][0];
     expect(sent.text.format).toMatchObject({ type: 'json_schema', strict: true });
     expect(sent.input).toContain(JD);
+  });
+
+  it.each([
+    ['one user', 10, "SELECT 'ai:' || id FROM users"],
+    ['everyone together', 50, "SELECT 'ai:total'"],
+  ])('stops calling the model at the daily limit for %s', async (_who, max, keyQuery) => {
+    create.mockResolvedValue({ output_text: JSON.stringify({ summary: 'ok', matched: [], missing: [] }) });
+    await pool.query(
+      `INSERT INTO rate_limits (key, hits, resets_at) VALUES ((${keyQuery}), $1, now() + interval '1 hour')`,
+      [max - 1],
+    );
+    const body = { job_description: JD, skills: 'SQL' };
+    expect((await post(body)).status).toBe(200);
+    expect((await post(body)).status).toBe(429);
+    expect(create).toHaveBeenCalledTimes(1);
   });
 
   it('requires login', async () => {

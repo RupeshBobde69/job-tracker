@@ -20,7 +20,7 @@ A job application tracker built to show a full test pyramid: unit, API, contract
 | Web | Next.js (App Router), React |
 | AI | OpenAI Responses API with Structured Outputs (JSON schema), model `gpt-6-luna` by default |
 | Tests | Vitest, Supertest, Pact, Playwright, k6, coverage with v8 |
-| Running it | Docker Compose |
+| Running it | Docker Compose locally, Vercel + Neon Postgres online |
 | CI | GitHub Actions with a Postgres service container |
 
 ## Testing
@@ -69,13 +69,23 @@ npm run dev                                                                     
 npm run test:contract                                                            # run after changing an API call; commit the updated pacts/ file
 ```
 
+## Deploy it (Vercel + Neon)
+
+One Vercel project runs both parts. `vercel.json` sends `/api/*` to the Express API and everything else to the Next.js app. It uses Vercel Services, which is in beta.
+
+1. In Vercel, import this repository and keep the root directory as the repository root.
+2. Before the first deploy, add `JWT_SECRET` (a long random string) and, for the AI check, `OPENAI_API_KEY`.
+3. Install [Neon from the Vercel Marketplace](https://vercel.com/marketplace/neon) and connect it to the project. That adds `DATABASE_URL`.
+4. Redeploy, because new variables only reach new deployments. The API creates its tables when it starts.
+
 ## Roadmap
 
 - [x] Week 1: API, auth, web UI, unit + API tests, CI
 - [x] Week 2a: Playwright end-to-end tests
 - [x] Week 2b: AI feature (paste a job description, see your skill gaps)
 - [x] Week 3a: Docker, load test (k6), contract tests (Pact)
-- [ ] Week 3b: deploy to a live URL
+- [x] Week 3b: rate limits and Vercel setup
+- [ ] Live URL
 
 ## Design decisions
 
@@ -86,4 +96,5 @@ npm run test:contract                                                           
 - **Contract tests as well as end-to-end tests.** If someone renames a field in the API, the contract test names the exact field in about a second. A browser test would only show that a page looks wrong.
 - **Sign-up is left out of the load test numbers.** Password hashing is slow on purpose, so it would hide how fast the rest of the API is.
 - **One fresh user per E2E test.** Tests run in parallel with no shared state or database resets, so they can't leak into each other.
+- **Rate limits live in Postgres.** Online, the API can run as several copies that share no memory, so a counter in memory would miss requests. 10 wrong logins from one address block it for up to 15 minutes. AI checks stop at 10 per user and 50 in total per day, so nobody can run up the OpenAI bill.
 - **404, not 403, for other users' applications.** Doesn't reveal that the id exists.
